@@ -1,10 +1,11 @@
-// Turns a FeatherBase database dump into the two data files the app loads:
+// Turns a FeatherBase database dump into the data files the app loads:
 //   data/catalog.json  short fields and the first photo of every bird, for search and the home page
 //   data/birds.json    everything shown on a bird's page
-// Both hold one bird per line, so git shows exactly which birds changed.
+//   data/birds/1.json  the same for one bird, so a first visit does not wait for all of them
+// The first two hold one bird per line, so git shows exactly which birds changed.
 //
 // Usage: node scripts/build-data.mjs <folder with birds.json and meta.json> [--allow-removals]
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -93,7 +94,11 @@ function main(args) {
   if (problems.length)
     throw new Error(`Nothing was written:\n${problems.map(problem => `  ${problem}`).join('\n')}`)
 
-  mkdirSync(path.join(ROOT, 'data'), { recursive: true })
+  const singles = path.join(ROOT, 'data/birds')
+  rmSync(singles, { recursive: true, force: true })
+  mkdirSync(singles, { recursive: true })
+  for (const bird of birds)
+    writeFileSync(path.join(singles, `${bird.serialNumber}.json`), `${JSON.stringify(bird)}\n`)
   writeFileSync(birdsFile, toLines(birds))
   writeFileSync(path.join(ROOT, 'data/catalog.json'), toLines(catalog))
   console.log(`Wrote ${birds.length} birds to data/`)

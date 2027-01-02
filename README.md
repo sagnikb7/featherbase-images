@@ -13,6 +13,7 @@ birdImages/
 │       └── optimised_birds/    # Web-optimized JPEG photographs served to FeatherBase
 ├── data/
 │   ├── birds.json              # Everything shown on a species page
+│   ├── birds/                  # The same, one file per species, for fast first visits
 │   └── catalog.json            # Short fields per species, for search and the home page
 └── scripts/
     └── build-data.mjs          # Creates data/ from a database dump
@@ -53,7 +54,7 @@ Common tag segments include `default`, `adult`, `male`, `female`, `adult_male`, 
 
 ## Updating the Bird Data
 
-The FeatherBase frontend reads `data/birds.json` and `data/catalog.json` directly, so search and species pages need no database in production. Never edit them by hand. After changing birds in MongoDB, and after committing any new photos here:
+The FeatherBase frontend reads the files in `data/` directly, so search and species pages need no database in production. Never edit them by hand. After changing birds in MongoDB, and after committing any new photos here:
 
 ```sh
 # In featherBase: writes birds.json and meta.json to data/local-dump/latest
@@ -64,7 +65,7 @@ node scripts/build-data.mjs ../featherBase/data/local-dump/latest
 git diff --stat data
 ```
 
-Each species is on its own line, so the diff shows exactly which ones changed. Nothing is written if a required field is missing, a serial number repeats, a photo is not in this repository, or a species has disappeared (pass `--allow-removals` if that is intended). Database-only fields such as `_id` and `hash` are left out.
+In `birds.json` and `catalog.json` each species is on its own line, so the diff shows exactly which ones changed. Nothing is written if a required field is missing, a serial number repeats, a photo is not in this repository, or a species has disappeared (pass `--allow-removals` if that is intended). Database-only fields such as `_id` and `hash` are left out.
 
 Run the script's tests with `node --test scripts/*.test.mjs`.
 
