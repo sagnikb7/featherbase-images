@@ -8,9 +8,14 @@ Static image asset repository backing [FeatherBase](https://featherbase.netlify.
 birdImages/
 ├── .gitignore
 ├── README.md
-└── assets/
-    └── images/
-        └── optimised_birds/    # Web-optimized JPEG photographs served to FeatherBase
+├── assets/
+│   └── images/
+│       └── optimised_birds/    # Web-optimized JPEG photographs served to FeatherBase
+├── data/
+│   ├── birds.json              # Everything shown on a species page
+│   └── catalog.json            # Short fields per species, for search and the home page
+└── scripts/
+    └── build-data.mjs          # Creates data/ from a database dump
 ```
 
 ### Current Catalog Snapshot
@@ -45,6 +50,23 @@ Common tag segments include `default`, `adult`, `male`, `female`, `adult_male`, 
 1. **MongoDB `meta` collection**: Each species document in `meta` (keyed by `serialNumber`) stores an `images` array whose `file` property matches the exact filename in `assets/images/optimised_birds/` and whose `tags` array drives the plumage/stage chips in the species gallery.
 2. **Backend API (`featherBase/src/constants/common.js` & `birdService.js`)**: `GET /v1.0/birds/:id` and `GET /v1.0/birds/daily` join `meta.images` and resolve each filename to `${IMAGES_BASE}/${file}`. `GET /v1.0/birds/image-proxy` allowlists only HTTPS URLs under this exact directory for HTML5 Canvas trading-card rendering.
 3. **Offline local mode**: When `VITE_IMG_DELIVERY_MODE=offline` in `featherBase`, files can be copied or symlinked into `featherBase/public/images/birds/` for local offline development.
+
+## Updating the Bird Data
+
+The FeatherBase frontend reads `data/birds.json` and `data/catalog.json` directly, so search and species pages need no database in production. Never edit them by hand. After changing birds in MongoDB, and after committing any new photos here:
+
+```sh
+# In featherBase: writes birds.json and meta.json to data/local-dump/latest
+pnpm db:dump
+
+# In this repository
+node scripts/build-data.mjs ../featherBase/data/local-dump/latest
+git diff --stat data
+```
+
+Each species is on its own line, so the diff shows exactly which ones changed. Nothing is written if a required field is missing, a serial number repeats, a photo is not in this repository, or a species has disappeared (pass `--allow-removals` if that is intended). Database-only fields such as `_id` and `hash` are left out.
+
+Run the script's tests with `node --test scripts/*.test.mjs`.
 
 ## Adding New Species Images
 
